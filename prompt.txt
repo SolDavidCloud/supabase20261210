@@ -1,0 +1,45 @@
+Construye una aplicación web nueva con Vue 3 + Vite + TypeScript, con interfaz en español y pensada para usarse en el celular. El backend es Supabase: Postgres, Auth y Row Level Security. Usa como referencia la documentación oficial (https://supabase.com/docs) y la biblioteca de ejemplos (https://supabase.com/library). Usa @supabase/supabase-js y la CLI de Supabase, con migraciones SQL en supabase/migrations, para que el esquema se pueda aplicar a cualquier proyecto.
+
+CONTEXTO
+La app es una bitácora de diálisis peritoneal en casa para una paciente con insuficiencia renal. Los cuidadores capturan los datos y el nefrólogo tiene una cuenta de solo lectura. El esquema típico es de 4 recambios al día más un drenado final que cierra el día, en días de diálisis (normalmente lunes, miércoles y viernes). Nunca dejes fijas en el código las prescripciones: la solución, la concentración, los volúmenes, el peso seco y las metas los captura el usuario tal como los dicta el médico. La app nunca debe sugerirlos ni cambiarlos.
+
+DATOS POR RECAMBIO (una fila por sesión)
+- Paciente, fecha y hora, y número de recambio (1 a 4) o "Drenado final".
+- Tipo de solución y concentración, volumen infundido (ml) y tiempo de permanencia.
+- Volumen drenado (ml), ultrafiltración y aspecto del líquido drenado (claro, turbio o con sangre).
+- Peso antes y después (kg), presión arterial (sistólica y diastólica), glucosa (opcional; si está vacía se muestra "sin dato") e insulina (UI, opcional).
+- Síntomas, incidencias y notas para el doctor.
+- Una nota de qué valores son medidos y cuáles estimados, y una marca de señal de alarma.
+
+REGLAS
+- El recambio 1 del día es solo de infusión, sin drenado ni UF.
+- La UF de cada recambio es el drenado de ese recambio menos lo infundido en el recambio anterior. La UF del día es la suma.
+- El drenado final también guarda la orina de 24 h y la ingesta de líquidos del día.
+- Un campo que el usuario deja vacío se queda vacío. Nunca se inventan valores.
+
+FUNCIONES
+1. Login con correo y contraseña (Supabase Auth). Hay dos roles: cuidador (lee y escribe) y doctor (solo lectura), y RLS los hace cumplir. También hay un perfil de la paciente con su nombre y su médico tratante.
+2. Formulario rápido por recambio:
+   - Calcula la UF solo.
+   - Evita duplicados: una fila por paciente, fecha y recambio.
+   - Antes de guardar, muestra los valores para que el usuario los confirme.
+   - Si ve valores raros (saltos de peso, posibles errores de dedo), pide confirmación en vez de bloquear.
+3. Señales de alarma: líquido turbio o con sangre, drenado mucho menor a lo infundido, presión muy alta o muy baja, dolor abdominal, fiebre, enrojecimiento o secreción en el sitio del catéter, falta de aire, dolor en el pecho o confusión. Ante cualquiera, la app muestra un aviso claro que recomienda contactar de inmediato al médico o a la unidad de diálisis, e ir a urgencias si es fuerte o hay dolor en el pecho. Nunca da consejos de tratamiento.
+4. Resumen por sesión, vista por día y reportes semanales y mensuales para el doctor:
+   - Tablas y gráficas de UF diaria, peso, presión, glucosa, orina e ingesta.
+   - Una lista de los datos faltantes.
+   - Exportación a PDF o impresión.
+   - Cada resumen o reporte lleva el nombre de la paciente y el pie "Registro de apoyo; no sustituye al médico."
+5. Un script de datos de ejemplo claramente marcados como ejemplo. Ningún dato real de pacientes en el repo.
+
+PRIVACIDAD
+Los datos de salud solo viven en el proyecto Supabase del dueño. Nada de analíticas de terceros. Los secretos van en .env (SUPABASE_URL, SUPABASE_ANON_KEY), y se incluye un .env.example.
+
+TERMINADO CUANDO
+- Las migraciones y las políticas RLS se aplican sin errores con `supabase start` y `supabase db reset` en local.
+- La app compila y corre contra el Supabase local.
+- Hay pruebas del cálculo de UF, de las reglas de alarma y de RLS.
+- El README explica en español cómo crear el proyecto en Supabase, aplicar las migraciones, crear usuarios cuidador y doctor, y publicar el front end.
+
+Preguntame dudas o posibles mejoras.
+Esta aplicacion es para un hackaton de 90 minutos. Hay que terminar antes de ese tiempo. Hay que hacer el minimal viable product, no la aplicacion terminada.
